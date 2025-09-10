@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merchant QR Billing System</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+    
+    header { 
+      background: rgba(52, 58, 64, 0.95);
+      backdrop-filter: blur(10px);
+      color: white; 
+      padding: 1.5rem; 
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    header h1 {
+      font-size: 2rem;
+      font-weight: 300;
+      margin-bottom: 0.5rem;
+    }
+    
+    .subtitle {
+      opacity: 0.8;
+      font-size: 0.9rem;
+    }
+    
+    .container { 
+      max-width: 900px; 
+      margin: 2rem auto; 
+      padding: 2rem; 
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 16px; 
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .section {
+      margin-bottom: 2rem;
+    }
+    
+    .section h2 {
+      color: #495057;
+      margin-bottom: 1rem;
+      font-weight: 500;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 0.5rem;
+    }
+    
+    #reader { 
+      width: 100%; 
+      max-width: 400px;
+      margin: 1rem auto;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .stat-value {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+      opacity: 0.9;
+      font-size: 0.9rem;
+    }
+    
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    
+    th {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 1rem;
+      font-weight: 500;
+      text-align: left;
+    }
+    
+    td { 
+      padding: 1rem; 
+      border-bottom: 1px solid #e9ecef;
+      transition: background-color 0.2s ease;
+    }
+    
+    tr:hover td {
+      background-color: #f8f9fa;
+    }
+    
+    tr:last-child td {
+      border-bottom: none;
+    }
+    
+    .popup { 
+      display: none; 
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(5px);
+      justify-content: center; 
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .popup-content { 
+      background: white; 
+      padding: 2rem; 
+      border-radius: 16px; 
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+    
+    .popup.active .popup-content {
+      transform: scale(1);
+    }
+    
+    .popup-content h3 {
+      margin-bottom: 1.5rem;
+      color: #495057;
+      text-align: center;
+    }
+    
+    .popup-content input { 
+      width: 100%; 
+      padding: 1rem; 
+      margin-bottom: 1rem;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.3s ease;
+    }
+    
+    .popup-content input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .popup-content input:read-only {
+      background: #f8f9fa;
+      color: #6c757d;
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    
+    .popup-content button { 
+      flex: 1;
+      padding: 1rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .popup-content button[type="submit"] {
+      background: linear-gradient(135deg, #28a745, #20c997);
+      color: white;
+    }
+    
+    .popup-content button[type="submit"]:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+    }
+    
+    .popup-content button[type="button"] {
+      background: #6c757d;
+      color: white;
+    }
+    
+    .popup-content button[type="button"]:hover {
+      background: #5a6268;
+      transform: translateY(-2px);
+    }
+    
+    .no-transactions {
+      text-align: center;
+      padding: 3rem;
+      color: #6c757d;
+      font-style: italic;
+    }
+    
+    .success-message {
+      background: #d4edda;
+      color: #155724;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      border: 1px solid #c3e6cb;
+      display: none;
+    }
+    
+    .camera-status {
+      text-align: center;
+      padding: 1rem;
+      color: #6c757d;
+      font-style: italic;
+    }
+    
+    @media (max-width: 768px) {
+      .container {
+        margin: 1rem;
+        padding: 1rem;
+      }
+      
+      .stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      
+      table {
+        font-size: 0.9rem;
+      }
+      
+      th, td {
+        padding: 0.7rem 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏪 Merchant QR Billing</h1>
+    <p class="subtitle">Scan customer QR codes to process transactions</p>
+  </header>
+
+  <div class="container">
+    <div class="success-message" id="successMessage">
+      Transaction saved successfully! ✅
+    </div>
+    
+    <div class="section">
+      <h2>📱 QR Code Scanner</h2>
+      <div class="camera-status" id="cameraStatus">
+        Initializing camera...
+      </div>
+      <div id="reader"></div>
+    </div>
+
+    <div class="section">
+      <h2>📊 Transaction Summary</h2>
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-value" id="totalTransactions">0</div>
+          <div class="stat-label">Total Transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalRevenue">₹0</div>
+          <div class="stat-label">Total Revenue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="todayTransactions">0</div>
+          <div class="stat-label">Today's Sales</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>📋 Recent Transactions</h2>
+      <table id="transactions">
+        <thead>
+          <tr>
+            <th>Customer ID</th>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Date & Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="no-transactions">
+            <td colspan="6" class="no-transactions">No transactions yet. Scan a QR code to get started!</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Transaction Form Popup -->
+  <div class="popup" id="popup">
+    <div class="popup-content">
+      <h3>💳 New Transaction</h3>
+      <form id="transactionForm">
+        <input type="text" id="customerId" placeholder="Customer ID" readonly />
+        <input type="text" id="product" placeholder="Product Name" required />
+        <input type="number" id="quantity" placeholder="Quantity" step="any" min="0.01" required />
+        <input type="number" id="price" placeholder="Price per unit (₹)" step="any" min="0.01" required />
+        <div class="button-group">
+          <button type="submit">💾 Save Transaction</button>
+          <button type="button" onclick="closePopup()">❌ Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    // In-memory storage for transactions (replaces localStorage)
+    let transactions = [];
+    
+    const transactionsTable = document.querySelector('#transactions tbody');
+    const popup = document.getElementById('popup');
+    const customerIdInput = document.getElementById('customerId');
+    const transactionForm = document.getElementById('transactionForm');
+    const successMessage = document.getElementById('successMessage');
+    const cameraStatus = document.getElementById('cameraStatus');
+
+    // Initialize with some sample data for demonstration
+    transactions = [
+      {
+        customerId: 'CUST001',
+        product: 'Coffee',
+        quantity: 2,
+        price: 150,
+        total: 300,
+        date: new Date(Date.now() - 86400000).toLocaleString('en-IN')
+      },
+      {
+        customerId: 'CUST002', 
+        product: 'Sandwich',
+        quantity: 1,
+        price: 250,
+        total: 250,
+        date: new Date(Date.now() - 43200000).toLocaleString('en-IN')
+      }
+    ];
+
+    // QR Scanner setup
+    function onScanSuccess(decodedText) {
+      console.log('QR Code scanned:', decodedText);
+      customerIdInput.value = decodedText;
+      openPopup();
+    }
+
+    function onScanFailure(error) {
+      // Handle scan failure silently
+    }
+
+    // Initialize QR scanner
+    let html5QrCode;
+    function initializeScanner() {
+      html5QrCode = new Html5Qrcode("reader");
+      
+      Html5Qrcode.getCameras().then(devices => {
+        if (devices && devices.length) {
+          cameraStatus.textContent = "Camera ready! Point at QR code to scan.";
+          
+          // Start scanning
+          html5QrCode.start(
+            { facingMode: "environment" },
+            { 
+              fps: 10, 
+              qrbox: { width: 250, height: 250 },
+              rememberLastUsedCamera: true
+            },
+            onScanSuccess,
+            onScanFailure
+          ).catch(err => {
+            console.error("Camera start error:", err);
+            cameraStatus.textContent = "Camera access denied or unavailable. Please allow camera permissions.";
+          });
+        } else {
+          cameraStatus.textContent = "No cameras found on this device.";
+        }
+      }).catch(err => {
+        console.error("Camera detection error:", err);
+        cameraStatus.textContent = "Unable to access camera. Please check permissions.";
+      });
+    }
+
+    // Initialize scanner when page loads
+    window.addEventListener('load', initializeScanner);
+
+    // Handle transaction form submit
+    transactionForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const customerId = customerIdInput.value.trim();
+      const product = document.getElementById('product').value.trim();
+      const quantity = parseFloat(document.getElementById('quantity').value);
+      const price = parseFloat(document.getElementById('price').value);
+      
+      if (!customerId || !product || !quantity || !price) {
+        alert('Please fill in all fields');
+        return;
+      }
+      
+      const total = quantity * price;
+      const date = new Date().toLocaleString('en-IN');
+
+      const transaction = { 
+        customerId, 
+        product, 
+        quantity, 
+        price: price,
+        total: total,
+        date 
+      };
+      
+      transactions.unshift(transaction); // Add to beginning for newest first
+      
+      renderTransactions();
+      updateStats();
+      showSuccessMessage();
+      closePopup();
+      transactionForm.reset();
+    });
+
+    function renderTransactions() {
+      if (transactions.length === 0) {
+        transactionsTable.innerHTML = '<tr class="no-transactions"><td colspan="6" class="no-transactions">No transactions yet. Scan a QR code to get started!</td></tr>';
+        return;
+      }
+      
+      transactionsTable.innerHTML = '';
+      transactions.forEach(t => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><strong>${t.customerId}</strong></td>
+          <td>${t.product}</td>
+          <td>${t.quantity}</td>
+          <td>₹${t.price.toFixed(2)}</td>
+          <td><strong>₹${t.total.toFixed(2)}</strong></td>
+          <td>${t.date}</td>
+        `;
+        transactionsTable.appendChild(row);
+      });
+    }
+
+    function updateStats() {
+      const totalTransactions = transactions.length;
+      const totalRevenue = transactions.reduce((sum, t) => sum + t.total, 0);
+      const today = new Date().toDateString();
+      const todayTransactions = transactions.filter(t => 
+        new Date(t.date).toDateString() === today
+      ).length;
+
+      document.getElementById('totalTransactions').textContent = totalTransactions;
+      document.getElementById('totalRevenue').textContent = `₹${totalRevenue.toFixed(2)}`;
+      document.getElementById('todayTransactions').textContent = todayTransactions;
+    }
+
+    function showSuccessMessage() {
+      successMessage.style.display = 'block';
+      setTimeout(() => {
+        successMessage.style.display = 'none';
+      }, 3000);
+    }
+
+    function openPopup() { 
+      popup.style.display = 'flex';
+      setTimeout(() => popup.classList.add('active'), 10);
+      document.getElementById('product').focus();
+    }
+    
+    function closePopup() { 
+      popup.classList.remove('active');
+      setTimeout(() => popup.style.display = 'none', 300);
+    }
+
+    // Close popup when clicking outside
+    popup.addEventListener('click', (e) => {
+      if (e.target === popup) {
+        closePopup();
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popup.style.display === 'flex') {
+        closePopup();
+      }
+    });
+
+    // Initialize the display
+    renderTransactions();
+    updateStats();
+
+    // Demo function to simulate QR scan (for testing)
+    function simulateScan() {
+      const demoCustomerId = 'DEMO' + Math.floor(Math.random() * 1000);
+      onScanSuccess(demoCustomerId);
+    }
+
+    // Add demo button for testing
+    window.addEventListener('load', () => {
+      const demoButton = document.createElement('button');
+      demoButton.textContent = '🧪 Demo Scan';
+      demoButton.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #ffc107;
+        color: #212529;
+        border: none;
+        padding: 1rem;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        font-weight: bold;
+        z-index: 999;
+      `;
+      demoButton.onclick = simulateScan;
+      document.body.appendChild(demoButton);
+    });
+  </script>
+</body>
+</html> 
